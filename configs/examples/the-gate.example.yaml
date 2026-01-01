@@ -1,0 +1,67 @@
+# The Gate Configuration Example
+# This is the configuration for a Gate relay server
+
+gate_id: "3f7a9c2e-1b4d-4f8a-9c3e-7d2a1f4b8c9e"  # REQUIRED: UUID v4
+name: "Gate US-East"
+
+key_pair:
+  # Ed25519 signing keys (generate with: make keygen)
+  private: ""  # REQUIRED: 128 hex chars
+  public: ""   # REQUIRED: 64 hex chars
+
+  # AES-256 encryption keys for Gate-to-Way communication
+  encryption_private: ""  # REQUIRED: 64 hex chars
+  encryption_public: ""   # REQUIRED: 64 hex chars
+
+# The Key's public key (must match The Key's master public key)
+the_key_public_key: ""  # REQUIRED: 64 hex chars
+
+tor:
+  socks_port: 9050
+  control_port: 9051
+  data_directory: "/var/lib/tor-gate"
+  use_bridges: false
+
+server:
+  listen_port: 8001
+  max_connections: 100
+  request_timeout_seconds: 5
+  rate_limit_per_minute: 600  # 10 heartbeats/sec max
+
+heartbeat:
+  expected_interval_seconds: 10  # Expect heartbeat every 10 seconds
+  tolerance_seconds: 5           # Allow 5 second jitter
+  miss_threshold: 3              # Alert after 3 missed heartbeats
+
+rotation:
+  accept_early_seconds: 300       # Accept new rotation 5 minutes early
+  transition_grace_seconds: 120   # 2 minute grace period for transition
+
+audit:
+  enabled: true
+  storage_path: "/var/lib/the-gate/audit.db"
+  encrypt: true
+  retention_days: 90
+  max_size_mb: 1024
+
+monitoring:
+  prometheus_enabled: true
+  prometheus_port: 9090
+  health_check_port: 8080
+
+logging:
+  level: "info"
+  format: "json"
+  output: "/var/log/the-gate/app.log"
+
+security:
+  deny_list: []
+  require_rotation_signature: true
+  max_failed_auth_attempts: 5
+  ban_duration_minutes: 30
+  enable_memory_encryption: true
+
+compression:
+  enabled: true
+  algorithm: "zstd"  # zstd, gzip, or none
+  level: 3           # 1-22 (higher = better compression, slower)

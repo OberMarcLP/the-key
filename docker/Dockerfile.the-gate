@@ -1,0 +1,55 @@
+# The Gate - Docker Image
+# Relay server that forwards heartbeats from The Key to Ways
+
+FROM golang:1.25-alpine AS builder
+
+# Install dependencies
+RUN apk add --no-cache git make
+
+# Set working directory
+WORKDIR /build
+
+# Copy go mod files
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy source code
+COPY . .
+
+# Build the binary
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -ldflags '-extldflags "-static"' -o the-gate ./cmd/the-gate
+
+# Final stage
+FROM alpine:latest
+
+# Install ca-certificates and tor
+RUN apk --no-cache add ca-certificates tor
+
+WORKDIR /app
+
+# Copy binary from builder
+COPY --from=builder /build/the-gate .
+
+# Copy default config
+COPY configs/examples/the-gate.example.yaml /app/config.yaml
+
+# Create tor data directory
+RUN mkdir -p /var/lib/tor-gate && \
+    chown -R tor:tor /var/lib/tor-gate
+
+# Run as non-root user
+RUN addgroup -S thegate && adduser -S thegate -G thegate
+RUN chown -R thegate:thegate /app
+USER thegate
+
+# Expose ports
+EXPOSE 8001
+EXPOSE 9090
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD pgrep -x the-gate || exit 1
+
+# Run the application
+ENTRYPOINT ["/app/the-gate"]
+CMD ["-config", "/app/config.yaml"]

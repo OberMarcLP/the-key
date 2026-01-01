@@ -1,0 +1,55 @@
+# The Way - Docker Image
+# Manages services based on heartbeat status
+
+FROM golang:1.25-alpine AS builder
+
+# Install dependencies
+RUN apk add --no-cache git make
+
+# Set working directory
+WORKDIR /build
+
+# Copy go mod files
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy source code
+COPY . .
+
+# Build the binary
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -ldflags '-extldflags "-static"' -o the-way ./cmd/the-way
+
+# Final stage
+FROM alpine:latest
+
+# Install ca-certificates, tor, and docker CLI for service management
+RUN apk --no-cache add ca-certificates tor docker-cli
+
+WORKDIR /app
+
+# Copy binary from builder
+COPY --from=builder /build/the-way .
+
+# Copy default config
+COPY configs/examples/the-way.example.yaml /app/config.yaml
+
+# Create tor data directory
+RUN mkdir -p /var/lib/tor-way && \
+    chown -R tor:tor /var/lib/tor-way
+
+# Run as non-root user (but needs docker access)
+RUN addgroup -S theway && adduser -S theway -G theway
+RUN chown -R theway:theway /app
+USER theway
+
+# Expose ports
+EXPOSE 9001
+EXPOSE 9091
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD pgrep -x the-way || exit 1
+
+# Run the application
+ENTRYPOINT ["/app/the-way"]
+CMD ["-config", "/app/config.yaml"]

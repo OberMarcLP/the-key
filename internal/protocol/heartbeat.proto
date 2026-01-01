@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package protocol;
+
+option go_package = "github.com/andrinjud/the-key/internal/protocol";
+
+// ============================================
+// Heartbeat Protocol
+// The Key → Gate → Way heartbeat messages
+// ============================================
+
+// HeartbeatToGate is sent from The Key to each Gate every 10 seconds.
+message HeartbeatToGate {
+  string gate_id = 1;                        // UUID v4
+  int64 timestamp = 2;                       // Unix timestamp (seconds)
+  bytes nonce = 3;                           // Random nonce for anti-replay
+  uint64 current_rotation_epoch = 4;         // Current rotation number
+  string current_rotation_id = 5;            // UUID v4 of current rotation
+  repeated EncryptedWayTarget way_targets = 6; // Encrypted list of Ways to control
+  bytes signature = 7;                       // Ed25519 signature by The Key
+}
+
+// EncryptedWayTarget contains encrypted information about a Way.
+// Encrypted with Gate's public key, only that Gate can decrypt.
+message EncryptedWayTarget {
+  bytes ciphertext = 1;  // AES-256-GCM encrypted + zstd compressed WayTarget
+}
+
+// WayTarget is the decrypted content of EncryptedWayTarget.
+// This is what Gates see after decryption.
+message WayTarget {
+  string way_id = 1;                         // UUID v4
+  string way_onion_address = 2;              // .onion:port
+  string session_token = 3;                  // 64-char hex session token
+  int32 ttl_seconds = 4;                     // Time-to-live (usually 30s)
+  bytes way_public_key = 5;                  // Ed25519 public key for mTLS
+}
+
+// GateResponse is sent from Gate back to The Key.
+message GateResponse {
+  bool authenticated = 1;                    // Whether heartbeat was valid
+  map<string, string> ways_status = 2;       // way_id (UUID) -> "running"|"stopped"
+  int64 server_time = 3;                     // Gate's current timestamp
+  uint64 rotation_epoch = 4;                 // Gate's current rotation epoch
+  bytes signature = 5;                       // Ed25519 signature by Gate
+}
+
+// HeartbeatToWay is sent from Gate to each assigned Way every 10 seconds.
+message HeartbeatToWay {
+  string gate_id = 1;                        // UUID v4 of sending Gate
+  string session_token = 2;                  // 64-char hex from rotation
+  int64 timestamp = 3;                       // Unix timestamp (seconds)
+  uint64 rotation_epoch = 4;                 // Current rotation epoch
+  string rotation_token = 5;                 // 64-char hex rotation verification
+  Command command = 6;                       // What the Way should do
+  bytes signature = 7;                       // Ed25519 signature by Gate
+
+  enum Command {
+    KEEP_ALIVE = 0;  // Keep services running
+    SHUTDOWN = 1;    // Stop services (dead man's switch triggered)
+    PANIC = 2;       // Emergency shutdown + wipe keys
+  }
+}
+
+// WayResponse is sent from Way back to Gate.
+message WayResponse {
+  string way_id = 1;                         // UUID v4
+  bool services_running = 2;                 // Are services currently running?
+  int64 last_heartbeat = 3;                  // Unix timestamp of last valid heartbeat
+  uint64 current_rotation_epoch = 4;         // Way's current rotation epoch
+  bool rotation_valid = 5;                   // Is rotation epoch valid?
+  bytes signature = 6;                       // Ed25519 signature by Way
+}

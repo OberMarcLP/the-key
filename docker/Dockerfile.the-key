@@ -1,0 +1,49 @@
+# The Key - Docker Image
+# Sends encrypted heartbeats to Gates
+
+FROM golang:1.25-alpine AS builder
+
+# Install dependencies
+RUN apk add --no-cache git make
+
+# Set working directory
+WORKDIR /build
+
+# Copy go mod files
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy source code
+COPY . .
+
+# Build the binary
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -ldflags '-extldflags "-static"' -o the-key ./cmd/the-key
+
+# Final stage
+FROM alpine:latest
+
+# Install ca-certificates for HTTPS
+RUN apk --no-cache add ca-certificates
+
+WORKDIR /app
+
+# Copy binary from builder
+COPY --from=builder /build/the-key .
+
+# Copy default config (will be overridden by volume mount)
+COPY configs/examples/the-key.example.yaml /app/config.yaml
+
+# Run as non-root user
+RUN addgroup -S thekey && adduser -S thekey -G thekey
+RUN chown -R thekey:thekey /app
+USER thekey
+
+# Expose ports (none needed for The Key)
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD pgrep -x the-key || exit 1
+
+# Run the application
+ENTRYPOINT ["/app/the-key"]
+CMD ["-config", "/app/config.yaml"]

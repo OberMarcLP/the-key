@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package protocol;
+
+option go_package = "github.com/andrinjud/the-key/internal/protocol";
+
+// ============================================
+// Rotation Protocol
+// Hourly rotation of Gate-to-Way assignments
+// ============================================
+
+// RotationCommand is sent from The Key to all Gates 2 minutes before rotation.
+message RotationCommand {
+  string rotation_id = 1;                    // UUID v4 for this rotation
+  int64 timestamp = 2;                       // Unix timestamp when sent
+  int64 valid_until = 3;                     // Unix timestamp when expires (+ 1 hour)
+  uint64 rotation_epoch = 4;                 // Incremental rotation counter
+  repeated EncryptedGateAssignment assignments = 5; // Per-Gate assignments
+  bytes master_signature = 6;                // Ed25519 signature by The Key (signs entire rotation)
+}
+
+// EncryptedGateAssignment contains encrypted assignment for one Gate.
+// Only that specific Gate can decrypt its assignment.
+message EncryptedGateAssignment {
+  string gate_id = 1;                        // UUID v4 of target Gate
+  bytes ciphertext = 2;                      // AES-256-GCM encrypted + zstd compressed GateAssignment
+}
+
+// GateAssignment is the decrypted content for one Gate.
+// Tells the Gate which Ways it should control.
+message GateAssignment {
+  string gate_id = 1;                        // UUID v4 (redundant, for verification)
+  repeated string way_ids = 2;               // Array of UUID v4 Way IDs
+  repeated WayConnectionInfo ways = 3;       // Full connection info for each Way
+  int64 valid_from = 4;                      // Unix timestamp when assignment becomes active
+  int64 valid_until = 5;                     // Unix timestamp when assignment expires
+  bytes signature = 6;                       // Ed25519 signature by The Key (per-Gate signature)
+}
+
+// WayConnectionInfo provides all info needed to connect to a Way.
+message WayConnectionInfo {
+  string way_id = 1;                         // UUID v4
+  string onion_address = 2;                  // .onion:port for Tor connection
+  bytes way_public_key = 3;                  // Ed25519 public key for mTLS
+  string rotation_token = 4;                 // 64-char hex token (changes every rotation)
+}
+
+// RotationAck is sent from Gates/Ways back to The Key to confirm rotation.
+message RotationAck {
+  string rotation_id = 1;                    // UUID v4 of rotation
+  uint64 rotation_epoch = 2;                 // Epoch number being acknowledged
+  bool ready = 3;                            // Is component ready for rotation?
+  string component_id = 4;                   // UUID v4 (gate_id or way_id)
+  bytes signature = 5;                       // Ed25519 signature by component
+}
+
+// RotationStatus tracks the state of a rotation.
+message RotationStatus {
+  string rotation_id = 1;                    // UUID v4
+  uint64 rotation_epoch = 2;                 // Epoch number
+  int64 started_at = 3;                      // Unix timestamp
+  int64 activated_at = 4;                    // Unix timestamp (0 if not yet active)
+  int64 expires_at = 5;                      // Unix timestamp
+  State state = 6;                           // Current state
+  repeated string gates_ready = 7;           // UUID v4s of Gates that acknowledged
+  repeated string ways_ready = 8;            // UUID v4s of Ways that acknowledged
+
+  enum State {
+    PENDING = 0;      // Rotation scheduled but not sent
+    SENT = 1;         // Rotation command sent to components
+    READY = 2;        // All components acknowledged
+    ACTIVE = 3;       // Rotation is now active
+    EXPIRED = 4;      // Rotation has expired
+    FAILED = 5;       // Rotation failed (some components didn't acknowledge)
+  }
+}

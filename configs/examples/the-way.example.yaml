@@ -1,0 +1,73 @@
+# The Way Configuration Example
+# This is the configuration for a Way target server
+
+way_id: "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e"  # REQUIRED: UUID v4
+name: "Way Production"
+
+key_pair:
+  # Ed25519 signing keys (generate with: make keygen)
+  private: ""  # REQUIRED: 128 hex chars
+  public: ""   # REQUIRED: 64 hex chars
+
+authorized_keys:
+  # The Key's master public key (must match)
+  the_key: ""  # REQUIRED: 64 hex chars
+
+tor:
+  socks_port: 9050
+  control_port: 9051
+  data_directory: "/var/lib/tor-way"
+  use_bridges: false
+
+server:
+  listen_port: 9001
+  max_connections: 10
+
+heartbeat:
+  timeout_seconds: 30           # Shutdown if no heartbeat for 30 seconds
+  check_interval_seconds: 5     # Check every 5 seconds
+
+rotation:
+  accept_early_seconds: 180  # Accept new rotation 3 minutes early
+  verify_all_gates: true     # Verify signatures from all Gates
+
+# Services to manage based on heartbeat
+services:
+  - name: "web-server"
+    type: "docker"
+    start_command: "docker start web"
+    stop_command: "docker stop web"
+    status_command: "docker ps -f name=web -q"
+
+  - name: "api-server"
+    type: "docker"
+    start_command: "docker start api"
+    stop_command: "docker stop api"
+    status_command: "docker ps -f name=api -q"
+
+  - name: "database"
+    type: "systemd"
+    start_command: "systemctl start postgresql"
+    stop_command: "systemctl stop postgresql"
+    status_command: "systemctl status postgresql"
+
+emergency:
+  panic_shutdown_delay_seconds: 0  # Shutdown immediately on PANIC
+  auto_restart_on_restore: true    # Auto-restart services on RESTORE
+
+monitoring:
+  health_check_port: 9091
+
+logging:
+  level: "info"
+  format: "json"
+  output: "/var/log/the-way/app.log"
+  audit_log: "/var/log/the-way/audit.log"
+
+security:
+  enable_memory_encryption: true
+
+compression:
+  enabled: true
+  algorithm: "zstd"
+  level: 3

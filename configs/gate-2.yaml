@@ -1,0 +1,60 @@
+gate_id: "cf2e1fee-4f68-4d74-a6c5-c6d38d056161"
+name: "Gate 2"
+
+keypair:
+  private: "aad65c6013047da3ea7b95328c380b97f3c97d780f0a3c8fef74b5aa1bfb518806204ba71ccb388f7c5351b5fb902c19ab639cf3b9f574f033cf32e9397db48b"
+  public: "06204ba71ccb388f7c5351b5fb902c19ab639cf3b9f574f033cf32e9397db48b"
+  encryption_private: "c628123bc0e8f4bbfa9b44df94056a939dfa27fc644f4216fd44446c30a28483"
+  encryption_public: "c628123bc0e8f4bbfa9b44df94056a939dfa27fc644f4216fd44446c30a28483"
+
+the_key_public_key: "1184c30af20e3a1e6a3bcb5d00009adf9c46fc21745602690b201bab33d22830"
+
+tor:
+  socks_port: 9050
+  control_port: 9051
+  data_directory: "/var/lib/tor-gate"
+  use_bridges: false
+
+server:
+  listen_port: 8001
+  max_connections: 100
+  request_timeout_seconds: 5
+  rate_limit_per_minute: 600
+
+heartbeat:
+  expected_interval_seconds: 10
+  tolerance_seconds: 5
+  miss_threshold: 3
+
+rotation:
+  accept_early_seconds: 300
+  transition_grace_seconds: 120
+
+audit:
+  enabled: true
+  storage_path: "/var/lib/the-gate/audit.db"
+  encrypt: true
+  retention_days: 90
+  max_size_mb: 1024
+
+monitoring:
+  prometheus_enabled: true
+  prometheus_port: 9090
+  health_check_port: 8080
+
+logging:
+  level: "info"
+  format: "json"
+  output: "/var/log/the-gate/app.log"
+
+security:
+  deny_list: []
+  require_rotation_signature: true
+  max_failed_auth_attempts: 5
+  ban_duration_minutes: 30
+  enable_memory_encryption: true
+
+compression:
+  enabled: true
+  algorithm: "zstd"
+  level: 3

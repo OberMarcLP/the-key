@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  # The Key - Heartbeat Sender
+  the-key:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.the-key
+    container_name: the-key
+    volumes:
+      - ./configs/the-key.yaml:/app/config.yaml:ro
+      - ./logs/the-key:/var/log/the-key
+    restart: unless-stopped
+    networks:
+      - the-key-network
+    depends_on:
+      - gate-1
+      - gate-2
+
+  # The Gate 1 - Primary Relay Server
+  gate-1:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.the-gate
+    container_name: gate-1
+    volumes:
+      - ./configs/gate-1.yaml:/app/config.yaml:ro
+      - ./logs/gate-1:/var/log/the-gate
+      - tor-gate-1-data:/var/lib/tor-gate
+    ports:
+      - "8001:8001"
+      - "9090:9090"
+    restart: unless-stopped
+    networks:
+      - the-key-network
+    depends_on:
+      - way-1
+
+  # The Gate 2 - Secondary Relay Server
+  gate-2:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.the-gate
+    container_name: gate-2
+    volumes:
+      - ./configs/gate-2.yaml:/app/config.yaml:ro
+      - ./logs/gate-2:/var/log/the-gate
+      - tor-gate-2-data:/var/lib/tor-gate
+    ports:
+      - "8002:8001"
+      - "9091:9090"
+    restart: unless-stopped
+    networks:
+      - the-key-network
+    depends_on:
+      - way-1
+
+  # The Way 1 - Service Controller
+  way-1:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.the-way
+    container_name: way-1
+    volumes:
+      - ./configs/way-1.yaml:/app/config.yaml:ro
+      - ./logs/way-1:/var/log/the-way
+      - tor-way-1-data:/var/lib/tor-way
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "9001:9001"
+      - "9092:9091"
+    restart: unless-stopped
+    networks:
+      - the-key-network
+
+  # Test Service - Managed by The Way
+  test-service:
+    image: nginx:alpine
+    container_name: test-service
+    networks:
+      - the-key-network
+    labels:
+      - "managed-by=the-way"
+
+networks:
+  the-key-network:
+    driver: bridge
+
+volumes:
+  tor-gate-1-data:
+  tor-gate-2-data:
+  tor-way-1-data:

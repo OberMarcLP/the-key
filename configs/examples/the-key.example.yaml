@@ -1,0 +1,88 @@
+# The Key Configuration Example
+# This is the master configuration for The Key device
+
+master_key:
+  # Ed25519 keys (generate with: make keygen)
+  private: "" # REQUIRED: 128 hex chars
+  public: ""  # REQUIRED: 64 hex chars
+
+tor:
+  socks_port: 9050
+  control_port: 9051
+  data_directory: "/var/lib/tor-the-key"
+  use_bridges: false
+
+heartbeat:
+  interval_seconds: 10      # Send heartbeat every 10 seconds
+  timeout_seconds: 30       # Timeout after 30 seconds
+  retry_attempts: 3         # Retry 3 times before giving up
+  retry_delay_seconds: 2    # Wait 2 seconds between retries
+
+rotation:
+  interval_seconds: 3600            # Rotate every 1 hour
+  preparation_time_seconds: 120     # Prepare 2 minutes before rotation
+  grace_period_seconds: 120         # 2 minute grace period
+  min_gates_per_way: 2              # Each Way gets at least 2 Gates
+  max_gates_per_way: 4              # Each Way gets at most 4 Gates
+  randomize_strategy: "weighted"    # weighted, random, or round-robin
+
+# Gates: Relay servers that forward heartbeats
+gates:
+  - id: "3f7a9c2e-1b4d-4f8a-9c3e-7d2a1f4b8c9e"
+    name: "Gate US-East"
+    onion: "abcdefg2hijklmnopqr3tuvwxyz45672abcdefg3hijklmnopqr4tuvw.onion"
+    public_key: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    priority: 10
+
+  - id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+    name: "Gate EU-West"
+    onion: "7bcdefg2hijklmnopqr3tuvwxyz45672abcdefg3hijklmnopqr4tuvz.onion"
+    public_key: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+    priority: 10
+
+# Ways: Target servers that control services
+ways:
+  - id: "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e"
+    name: "Way Production"
+    onion: "2zcdefg2hijklmnopqr3tuvwxyz45672abcdefg3hijklmnopqr4tuvz.onion"
+    public_key: "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+    services:
+      - name: "web-server"
+        type: "docker"
+        start_command: "docker start web"
+        stop_command: "docker stop web"
+
+  - id: "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f"
+    name: "Way Database"
+    onion: "3acdefg2hijklmnopqr3tuvwxyz45672abcdefg3hijklmnopqr4tuvz.onion"
+    public_key: "0123456789abcdefabcdef0123456789abcdef0123456789abcdef0123456789"
+    services:
+      - name: "postgres"
+        type: "systemd"
+        start_command: "systemctl start postgresql"
+        stop_command: "systemctl stop postgresql"
+        status_command: "systemctl status postgresql"
+
+backup_key:
+  enabled: false
+  onion: ""
+  public_key: ""
+  failover_timeout_seconds: 60
+
+dashboard:
+  enabled: true
+  listen: "127.0.0.1:3000"  # Only accessible locally
+
+logging:
+  level: "info"                               # debug, info, warn, error
+  format: "json"                              # json or text
+  output: "/var/log/the-key/app.log"
+  audit_log: "/var/log/the-key/audit.log"
+  encrypt_logs: true
+
+security:
+  allow_manual_rotation: true
+  require_2fa_for_emergency: false
+  enable_tamper_detection: false
+  auto_destroy_on_panic: true
+  enable_memory_encryption: true

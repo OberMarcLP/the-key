@@ -1,0 +1,55 @@
+way_id: "60273c33-875e-4cc0-9a4c-66505e4c94b5"
+name: "Way 1"
+
+keypair:
+  private: "d889f4bb0530253535f5e78dfafeaf674002631b077aa7521272abece670d8e4f51d307c65cc7fef8e5ca78aa1894a021a82d18407b39ce800d9c7b85ad2491b"
+  public: "f51d307c65cc7fef8e5ca78aa1894a021a82d18407b39ce800d9c7b85ad2491b"
+
+authorized_keys:
+  the_key: "1184c30af20e3a1e6a3bcb5d00009adf9c46fc21745602690b201bab33d22830"
+
+tor:
+  socks_port: 9050
+  control_port: 9051
+  data_directory: "/var/lib/tor-way"
+  use_bridges: false
+
+server:
+  listen_port: 9001
+  max_connections: 10
+
+heartbeat:
+  timeout_seconds: 30
+  check_interval_seconds: 5
+
+rotation:
+  accept_early_seconds: 180
+  verify_all_gates: true
+
+services:
+  - name: "test-service"
+    type: "docker"
+    start_command: "docker start test-service"
+    stop_command: "docker stop test-service"
+    status_command: "docker ps -f name=test-service -q"
+
+emergency:
+  panic_shutdown_delay_seconds: 0
+  auto_restart_on_restore: true
+
+monitoring:
+  health_check_port: 9091
+
+logging:
+  level: "info"
+  format: "json"
+  output: "/var/log/the-way/app.log"
+  audit_log: "/var/log/the-way/audit.log"
+
+security:
+  enable_memory_encryption: true
+
+compression:
+  enabled: true
+  algorithm: "zstd"
+  level: 3

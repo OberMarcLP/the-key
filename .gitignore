@@ -1,0 +1,78 @@
+# Binaries
+/bin/
+/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+the-key
+the-gate
+the-way
+dashboard
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.html
+
+# Go workspace file
+go.work
+
+# Dependency directories
+vendor/
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Configuration files (encrypted keys, secrets)
+configs/*.enc
+configs/the-key.yaml.enc
+*.key
+*.pem
+*.p12
+
+# Tor data
+/var/lib/tor-*
+tor-data/
+
+# Logs
+*.log
+logs/
+/var/log/the-key/
+/var/log/the-gate/
+/var/log/the-way/
+
+# Audit databases
+*.db
+audit.db
+
+# Docker
+docker-compose.override.yml
+
+# Temporary files
+tmp/
+temp/
+.tmp/
+
+# Build artifacts
+*.tar.gz
+*.zip
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Generated protobuf files (we'll regenerate)
+*.pb.go
+
+# OS-specific
+Thumbs.db

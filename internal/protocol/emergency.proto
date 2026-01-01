@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package protocol;
+
+option go_package = "github.com/andrinjud/the-key/internal/protocol";
+
+// ============================================
+// Emergency Command Protocol
+// For PANIC, FREEZE, REVOKE, RESTORE operations
+// ============================================
+
+// EmergencyCommand is sent from The Key to components for emergency operations.
+message EmergencyCommand {
+  Type command = 1;                          // What emergency action to take
+  string target_id = 2;                      // UUID v4 (gate_id, way_id, or empty for all)
+  int64 timestamp = 3;                       // Unix timestamp when sent
+  bytes nonce = 4;                           // Random nonce for anti-replay
+  bytes signature = 5;                       // Ed25519 signature by The Key
+
+  enum Type {
+    PANIC = 0;     // Immediate shutdown + destroy session keys in memory
+    FREEZE = 1;    // Stop sending heartbeats but keep services running
+    REVOKE = 2;    // Blacklist a specific Gate (remove from rotation)
+    RESTORE = 3;   // Resume normal operation from FREEZE state
+  }
+}
+
+// EmergencyResponse is sent from components back to The Key.
+message EmergencyResponse {
+  bool executed = 1;                         // Was command successfully executed?
+  string component_id = 2;                   // UUID v4 (gate_id or way_id)
+  string status = 3;                         // Human-readable status message
+  int64 executed_at = 4;                     // Unix timestamp when executed
+  bytes signature = 5;                       // Ed25519 signature by component
+}
+
+// PanicEvent is logged when PANIC is executed.
+message PanicEvent {
+  string triggered_by = 1;                   // "the-key" or component UUID v4
+  int64 timestamp = 2;                       // Unix timestamp
+  string reason = 3;                         // Human-readable reason
+  repeated string affected_components = 4;   // UUID v4s of affected Gates/Ways
+}
+
+// RevokedGate tracks Gates that have been revoked.
+message RevokedGate {
+  string gate_id = 1;                        // UUID v4
+  int64 revoked_at = 2;                      // Unix timestamp
+  string reason = 3;                         // Reason for revocation
+  bytes revocation_signature = 4;            // Ed25519 signature by The Key
+}

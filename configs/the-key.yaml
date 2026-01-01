@@ -1,0 +1,68 @@
+master_key:
+  private: "ba60815d2913385bb01fecee32d3c70b9e824c1fd69e9fbe304699b02c3ccbce1184c30af20e3a1e6a3bcb5d00009adf9c46fc21745602690b201bab33d22830"
+  public: "1184c30af20e3a1e6a3bcb5d00009adf9c46fc21745602690b201bab33d22830"
+
+tor:
+  socks_port: 9050
+  control_port: 9051
+  data_directory: "/var/lib/tor-the-key"
+  use_bridges: false
+
+heartbeat:
+  interval_seconds: 10
+  timeout_seconds: 30
+  retry_attempts: 3
+  retry_delay_seconds: 2
+
+rotation:
+  interval_seconds: 3600
+  preparation_time_seconds: 120
+  grace_period_seconds: 120
+  min_gates_per_way: 2
+  max_gates_per_way: 4
+  randomize_strategy: "weighted"
+
+gates:
+  - id: "a208944a-55d2-4e36-b21b-74da720b919d"
+    name: "Gate 1"
+    onion: "gateaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.onion"
+    public_key: "00b151c540e8cd2c2b09e763e88abfbfcc78674c984924068396f6adec708be2"
+    priority: 10
+
+  - id: "cf2e1fee-4f68-4d74-a6c5-c6d38d056161"
+    name: "Gate 2"
+    onion: "gatebaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.onion"
+    public_key: "06204ba71ccb388f7c5351b5fb902c19ab639cf3b9f574f033cf32e9397db48b"
+    priority: 10
+
+ways:
+  - id: "60273c33-875e-4cc0-9a4c-66505e4c94b5"
+    name: "Way 1"
+    onion: "waycaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.onion"
+    public_key: "f51d307c65cc7fef8e5ca78aa1894a021a82d18407b39ce800d9c7b85ad2491b"
+    services:
+      - name: "test-service"
+        type: "docker"
+        start_command: "docker start test-service"
+        stop_command: "docker stop test-service"
+
+backup_key:
+  enabled: false
+
+dashboard:
+  enabled: true
+  listen: "0.0.0.0:3000"
+
+logging:
+  level: "info"
+  format: "json"
+  output: "/var/log/the-key/app.log"
+  audit_log: "/var/log/the-key/audit.log"
+  encrypt_logs: false
+
+security:
+  allow_manual_rotation: true
+  require_2fa_for_emergency: false
+  enable_tamper_detection: false
+  auto_destroy_on_panic: true
+  enable_memory_encryption: true
